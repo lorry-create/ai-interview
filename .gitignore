@@ -32,6 +32,10 @@ ENV/
 env/
 .venv/
 
+# npm cache
+web/.npm_cache/
+.npm_cache/
+
 # Node.js
 node_modules/
 package-lock.json
