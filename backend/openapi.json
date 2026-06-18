@@ -1,0 +1,4125 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AI 面试助手 API",
+    "description": "基于 FastAPI + LangGraph 的智能面试系统后端",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/": {
+      "get": {
+        "summary": "Root",
+        "description": "根路径，返回 API 信息",
+        "operationId": "root__get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "Health Check",
+        "description": "健康检查端点",
+        "operationId": "health_check_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chat/hint/{session_id}/{question_index}": {
+      "get": {
+        "tags": [
+          "聊天"
+        ],
+        "summary": "Get Hint",
+        "description": "获取指定问题的回答提示\n\n直接从 interview_plan 中读取，无需调用 LLM\n\nArgs:\n    session_id: 会话ID\n    question_index: 当前问题索引（从0开始）\n    \nReturns:\n    dict: 包含提示内容",
+        "operationId": "get_hint_api_chat_hint__session_id___question_index__get",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          },
+          {
+            "name": "question_index",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Question Index"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chat/start": {
+      "post": {
+        "tags": [
+          "聊天"
+        ],
+        "summary": "Start Interview",
+        "description": "开始新的面试会话\n\nArgs:\n    request: 面试开始请求\n    \nReturns:\n    dict: 会话开始结果",
+        "operationId": "start_interview_api_chat_start_post",
+        "parameters": [
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterviewStartRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chat/stream": {
+      "post": {
+        "tags": [
+          "聊天"
+        ],
+        "summary": "Stream Chat",
+        "description": "SSE 端点：流式聊天接口\n前端建立连接后，服务器不断推送 chunk\n\nArgs:\n    request: 聊天请求\n    \nReturns:\n    StreamingResponse: SSE 流式响应",
+        "operationId": "stream_chat_api_chat_stream_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chat/status/{thread_id}": {
+      "get": {
+        "tags": [
+          "聊天"
+        ],
+        "summary": "Get Chat Status",
+        "description": "获取聊天会话状态\n\nArgs:\n    thread_id: 线程 ID\n    \nReturns:\n    dict: 会话状态信息",
+        "operationId": "get_chat_status_api_chat_status__thread_id__get",
+        "parameters": [
+          {
+            "name": "thread_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Thread Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chat/session/{thread_id}": {
+      "delete": {
+        "tags": [
+          "聊天"
+        ],
+        "summary": "End Chat Session",
+        "description": "结束聊天会话\n\nArgs:\n    thread_id: 线程 ID\n    \nReturns:\n    dict: 会话结束结果",
+        "operationId": "end_chat_session_api_chat_session__thread_id__delete",
+        "parameters": [
+          {
+            "name": "thread_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Thread Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chat/rollback": {
+      "post": {
+        "tags": [
+          "聊天"
+        ],
+        "summary": "Rollback Chat",
+        "description": "回退聊天会话\n\nArgs:\n    request: 回退请求\n    x_user_id: 用户ID（从 Header 中获取，用于权限校验）\n    \nReturns:\n    dict: 回退结果",
+        "operationId": "rollback_chat_api_chat_rollback_post",
+        "parameters": [
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RollbackRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chat/profile/generate": {
+      "post": {
+        "tags": [
+          "聊天"
+        ],
+        "summary": "Generate Profile",
+        "description": "手动触发：生成用户综合能力画像\n\n基于最近 5 次面试，使用时间加权聚合算法生成综合画像\n\nReturns:\n    dict: 生成结果",
+        "operationId": "generate_profile_api_chat_profile_generate_post",
+        "parameters": [
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ProfileGenerateRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Request"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chat/profile/overall": {
+      "get": {
+        "tags": [
+          "聊天"
+        ],
+        "summary": "Get Overall Profile",
+        "description": "获取用户综合能力画像（从数据库读取已生成的画像）\n\n如果尚未生成，返回提示信息\n\nReturns:\n    dict: 画像数据或提示信息",
+        "operationId": "get_overall_profile_api_chat_profile_overall_get",
+        "parameters": [
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chat/profile/session/{session_id}": {
+      "get": {
+        "tags": [
+          "聊天"
+        ],
+        "summary": "Get Session Profile",
+        "description": "获取单个会话的能力画像\n\nArgs:\n    session_id: 会话ID\n    \nReturns:\n    dict: 画像数据或生成中提示",
+        "operationId": "get_session_profile_api_chat_profile_session__session_id__get",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          },
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/upload/resume": {
+      "post": {
+        "tags": [
+          "文件上传"
+        ],
+        "summary": "Upload Resume",
+        "description": "上传简历文件并提取文本内容\n\n注意：文件不会被保存，只提取文本内容返回给前端\n简历内容会在后续创建会话时保存到 sessions 表中\n\nArgs:\n    file: 上传的文件对象\n    \nReturns:\n    FileUploadResponse: 上传结果，包含提取的文本内容\n    \nRaises:\n    HTTPException: 文件处理失败时抛出异常",
+        "operationId": "upload_resume_api_upload_resume_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_resume_api_upload_resume_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileUploadResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sessions/": {
+      "post": {
+        "tags": [
+          "会话管理"
+        ],
+        "summary": "Create Session",
+        "description": "创建新的面试会话\n\nArgs:\n    request: 会话创建请求\n    \nReturns:\n    SessionDetailResponse: 创建的会话详情",
+        "operationId": "create_session_api_sessions__post",
+        "parameters": [
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "会话管理"
+        ],
+        "summary": "List Sessions",
+        "description": "获取会话列表\n\nArgs:\n    status: 筛选状态\n    mode: 筛选模式\n    limit: 返回数量限制\n    offset: 偏移量\n    \nReturns:\n    SessionListResponse: 会话列表",
+        "operationId": "list_sessions_api_sessions__get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "筛选状态: active, completed, archived",
+              "title": "Status"
+            },
+            "description": "筛选状态: active, completed, archived"
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "筛选模式: mock",
+              "title": "Mode"
+            },
+            "description": "筛选模式: mock"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "返回数量限制",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "返回数量限制"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "偏移量",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "偏移量"
+          },
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sessions/{session_id}": {
+      "get": {
+        "tags": [
+          "会话管理"
+        ],
+        "summary": "Get Session",
+        "description": "获取会话详情\n\nArgs:\n    session_id: 会话ID\n    \nReturns:\n    SessionDetailResponse: 会话详情",
+        "operationId": "get_session_api_sessions__session_id__get",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          },
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "会话管理"
+        ],
+        "summary": "Update Session",
+        "description": "更新会话信息\n\nArgs:\n    session_id: 会话ID\n    request: 更新请求\n    \nReturns:\n    SessionDetailResponse: 更新后的会话详情",
+        "operationId": "update_session_api_sessions__session_id__patch",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          },
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "会话管理"
+        ],
+        "summary": "Delete Session",
+        "description": "删除会话",
+        "operationId": "delete_session_api_sessions__session_id__delete",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          },
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sessions/{session_id}/messages": {
+      "post": {
+        "tags": [
+          "会话管理"
+        ],
+        "summary": "Add Message To Session",
+        "description": "向会话添加消息\n\nArgs:\n    session_id: 会话ID\n    role: 消息角色\n    content: 消息内容\n    \nReturns:\n    dict: 添加结果",
+        "operationId": "add_message_to_session_api_sessions__session_id__messages_post",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Role"
+            }
+          },
+          {
+            "name": "content",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Content"
+            }
+          },
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sessions/{session_id}/next-round": {
+      "post": {
+        "tags": [
+          "会话管理"
+        ],
+        "summary": "Create Next Round",
+        "description": "从已完成的面试创建下一轮面试\n\nArgs:\n    session_id: 上一轮会话ID\n    request: 下一轮请求\n    \nReturns:\n    SessionDetailResponse: 新会话详情",
+        "operationId": "create_next_round_api_sessions__session_id__next_round_post",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          },
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NextRoundRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/config/validate": {
+      "post": {
+        "tags": [
+          "配置"
+        ],
+        "summary": "Validate Api Config",
+        "description": "验证用户的 API 配置是否有效\n\n通过发送一个简单的测试请求来验证配置\n\nArgs:\n    request: API 配置验证请求\n    \nReturns:\n    dict: 验证结果",
+        "operationId": "validate_api_config_api_config_validate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiConfigValidateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resume/analyze": {
+      "post": {
+        "tags": [
+          "简历工具"
+        ],
+        "summary": "Analyze Resume Endpoint",
+        "description": "简历竞争力分析接口\n\n对简历进行多维度分析，返回评分、优缺点和改进建议。\n可选择关联面试记录以获得更精准的分析。",
+        "operationId": "analyze_resume_endpoint_api_resume_analyze_post",
+        "parameters": [
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResumeAnalyzeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeAnalyzeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resume/optimize": {
+      "post": {
+        "tags": [
+          "简历工具"
+        ],
+        "summary": "Optimize Resume Endpoint",
+        "description": "简历内容优化接口\n\n采用圆桌会议式多智能体架构，包括匹配分析师、内容优化师、HR审核官的协作分析。\n可选择关联面试记录和综合能力画像以获得更精准的优化建议。",
+        "operationId": "optimize_resume_endpoint_api_resume_optimize_post",
+        "parameters": [
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResumeOptimizeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeOptimizeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resume/optimize/stream": {
+      "post": {
+        "tags": [
+          "简历工具"
+        ],
+        "summary": "Optimize Resume Stream Endpoint",
+        "description": "简历内容优化接口 (SSE 流式)\n\n采用圆桌会议式多智能体架构，实时推送优化进度。",
+        "operationId": "optimize_resume_stream_endpoint_api_resume_optimize_stream_post",
+        "parameters": [
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResumeOptimizeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resume/sessions": {
+      "get": {
+        "tags": [
+          "简历工具"
+        ],
+        "summary": "Get Completed Sessions",
+        "description": "获取可用于简历优化的已完成面试会话列表",
+        "operationId": "get_completed_sessions_api_resume_sessions_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 10,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompletedSessionsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resume/results": {
+      "get": {
+        "tags": [
+          "简历工具"
+        ],
+        "summary": "List Resume Results",
+        "description": "获取用户的简历分析/优化历史记录",
+        "operationId": "list_resume_results_api_resume_results_get",
+        "parameters": [
+          {
+            "name": "result_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Result Type"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resume/results/{result_id}": {
+      "get": {
+        "tags": [
+          "简历工具"
+        ],
+        "summary": "Get Resume Result",
+        "description": "获取单个简历分析/优化结果",
+        "operationId": "get_resume_result_api_resume_results__result_id__get",
+        "parameters": [
+          {
+            "name": "result_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Result Id"
+            }
+          },
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "简历工具"
+        ],
+        "summary": "Delete Resume Result",
+        "description": "删除简历分析/优化结果",
+        "operationId": "delete_resume_result_api_resume_results__result_id__delete",
+        "parameters": [
+          {
+            "name": "result_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Result Id"
+            }
+          },
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resume/generation/init": {
+      "post": {
+        "tags": [
+          "简历工具"
+        ],
+        "summary": "Init Resume Generation",
+        "description": "初始化简历生成会话\n\n根据优化结果启动简历生成流程。如果需要用户补充信息，返回问题列表；\n否则直接返回生成的简历。",
+        "operationId": "init_resume_generation_api_resume_generation_init_post",
+        "parameters": [
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResumeGenerateInitRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeGenerateInitResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resume/generation/submit": {
+      "post": {
+        "tags": [
+          "简历工具"
+        ],
+        "summary": "Submit Generation Answers",
+        "description": "提交用户回答并完成简历生成",
+        "operationId": "submit_generation_answers_api_resume_generation_submit_post",
+        "parameters": [
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResumeGenerateSubmitRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeGenerateSubmitResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resume/generation/session/{session_id}": {
+      "get": {
+        "tags": [
+          "简历工具"
+        ],
+        "summary": "Get Generation Session Status",
+        "description": "获取生成会话状态（用于页面刷新后恢复）",
+        "operationId": "get_generation_session_status_api_resume_generation_session__session_id__get",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resume/generated": {
+      "get": {
+        "tags": [
+          "简历工具"
+        ],
+        "summary": "List Generated Resumes",
+        "description": "获取用户生成的简历列表",
+        "operationId": "list_generated_resumes_api_resume_generated_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneratedResumesResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resume/generated/{resume_id}": {
+      "get": {
+        "tags": [
+          "简历工具"
+        ],
+        "summary": "Get Generated Resume",
+        "description": "获取单个生成的简历",
+        "operationId": "get_generated_resume_api_resume_generated__resume_id__get",
+        "parameters": [
+          {
+            "name": "resume_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Resume Id"
+            }
+          },
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "简历工具"
+        ],
+        "summary": "Update Generated Resume",
+        "description": "更新生成的简历内容",
+        "operationId": "update_generated_resume_api_resume_generated__resume_id__put",
+        "parameters": [
+          {
+            "name": "resume_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Resume Id"
+            }
+          },
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "title": "Request"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "简历工具"
+        ],
+        "summary": "Delete Generated Resume",
+        "description": "删除生成的简历",
+        "operationId": "delete_generated_resume_api_resume_generated__resume_id__delete",
+        "parameters": [
+          {
+            "name": "resume_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Resume Id"
+            }
+          },
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/voice/start": {
+      "post": {
+        "tags": [
+          "语音面试"
+        ],
+        "summary": "Start Voice Interview",
+        "description": "开始语音面试",
+        "operationId": "start_voice_interview_api_voice_start_post",
+        "parameters": [
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoiceStartRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceStartResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/voice/chat": {
+      "post": {
+        "tags": [
+          "语音面试"
+        ],
+        "summary": "Voice Chat Endpoint",
+        "description": "语音对话接口 (SSE 流式输出)",
+        "operationId": "voice_chat_endpoint_api_voice_chat_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoiceChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/voice/clone": {
+      "post": {
+        "tags": [
+          "语音面试"
+        ],
+        "summary": "Clone Voice Session",
+        "description": "克隆当前会话用于语音面试",
+        "operationId": "clone_voice_session_api_voice_clone_post",
+        "parameters": [
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoiceCloneRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/voice/summary": {
+      "post": {
+        "tags": [
+          "语音面试"
+        ],
+        "summary": "Voice Summary Endpoint",
+        "description": "生成语音面试总结（SSE 流式输出）\n\n在面试完成后调用此接口生成面试反馈总结。",
+        "operationId": "voice_summary_endpoint_api_voice_summary_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoiceSummaryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ApiConfig": {
+        "properties": {
+          "smart": {
+            "$ref": "#/components/schemas/ModelChannelConfig",
+            "description": "Smart 通道配置（复杂任务）"
+          },
+          "fast": {
+            "$ref": "#/components/schemas/ModelChannelConfig",
+            "description": "Fast 通道配置（快速响应）"
+          },
+          "general": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelChannelConfig"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "通用任务通道（简历分析、主持人）"
+          },
+          "match_analyst": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelChannelConfig"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "匹配分析师通道"
+          },
+          "content_writer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelChannelConfig"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "内容优化师通道"
+          },
+          "hr_reviewer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelChannelConfig"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "HR审核官通道"
+          },
+          "reflector": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelChannelConfig"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "质量审核通道"
+          }
+        },
+        "type": "object",
+        "required": [
+          "smart",
+          "fast"
+        ],
+        "title": "ApiConfig",
+        "description": "用户自定义的 API 配置 - 支持多通道独立配置"
+      },
+      "ApiConfigValidateRequest": {
+        "properties": {
+          "api_key": {
+            "type": "string",
+            "title": "Api Key",
+            "description": "API Key"
+          },
+          "base_url": {
+            "type": "string",
+            "title": "Base Url",
+            "description": "API Base URL"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model",
+            "description": "模型名称"
+          }
+        },
+        "type": "object",
+        "required": [
+          "api_key",
+          "base_url",
+          "model"
+        ],
+        "title": "ApiConfigValidateRequest",
+        "description": "API 配置验证请求"
+      },
+      "Body_upload_resume_api_upload_resume_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_resume_api_upload_resume_post"
+      },
+      "ChatRequest": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "用户消息内容"
+          },
+          "thread_id": {
+            "type": "string",
+            "title": "Thread Id",
+            "description": "会话线程ID"
+          },
+          "mode": {
+            "type": "string",
+            "const": "mock",
+            "title": "Mode",
+            "description": "面试模式",
+            "default": "mock"
+          },
+          "resume_context": {
+            "type": "string",
+            "title": "Resume Context",
+            "description": "简历上下文"
+          },
+          "job_description": {
+            "type": "string",
+            "title": "Job Description",
+            "description": "岗位描述"
+          },
+          "company_info": {
+            "type": "string",
+            "title": "Company Info",
+            "description": "公司背景信息",
+            "default": "未知"
+          },
+          "interviewer_personality": {
+            "type": "string",
+            "enum": [
+              "pressure",
+              "friendly",
+              "guidance"
+            ],
+            "title": "Interviewer Personality",
+            "description": "面试官性格",
+            "default": "friendly"
+          },
+          "max_questions": {
+            "type": "integer",
+            "title": "Max Questions",
+            "description": "最大问题数量",
+            "default": 5
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id",
+            "description": "用户标识"
+          },
+          "api_config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApiConfig"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "用户自定义 API 配置"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "thread_id",
+          "resume_context",
+          "job_description"
+        ],
+        "title": "ChatRequest",
+        "description": "聊天请求模型"
+      },
+      "CompletedSessionItem": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "title": "Session Id",
+            "description": "会话 ID"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "会话标题"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At",
+            "description": "更新时间"
+          },
+          "round_index": {
+            "type": "integer",
+            "title": "Round Index",
+            "description": "面试轮次",
+            "default": 1
+          },
+          "round_type": {
+            "type": "string",
+            "title": "Round Type",
+            "description": "面试类型",
+            "default": "tech_initial"
+          },
+          "message_count": {
+            "type": "integer",
+            "title": "Message Count",
+            "description": "消息数量",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_id",
+          "title",
+          "updated_at"
+        ],
+        "title": "CompletedSessionItem",
+        "description": "可用于简历优化的已完成会话"
+      },
+      "CompletedSessionsResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "description": "是否成功"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/CompletedSessionItem"
+            },
+            "type": "array",
+            "title": "Sessions",
+            "description": "会话列表",
+            "default": []
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message",
+            "description": "消息"
+          }
+        },
+        "type": "object",
+        "required": [
+          "success"
+        ],
+        "title": "CompletedSessionsResponse",
+        "description": "已完成会话列表响应"
+      },
+      "DimensionScore": {
+        "properties": {
+          "score": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Score",
+            "description": "评分 (0-100)"
+          },
+          "comment": {
+            "type": "string",
+            "title": "Comment",
+            "description": "评价说明"
+          }
+        },
+        "type": "object",
+        "required": [
+          "score",
+          "comment"
+        ],
+        "title": "DimensionScore",
+        "description": "维度评分"
+      },
+      "FileUploadResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "description": "上传是否成功"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "响应消息"
+          },
+          "filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filename",
+            "description": "存储的文件名"
+          },
+          "content_length": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content Length",
+            "description": "提取的文本长度"
+          },
+          "text_content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text Content",
+            "description": "提取的文本内容"
+          }
+        },
+        "type": "object",
+        "required": [
+          "success",
+          "message"
+        ],
+        "title": "FileUploadResponse",
+        "description": "文件上传响应模型"
+      },
+      "GeneratedResumeItem": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "description": "ID"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "标题"
+          },
+          "job_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Description",
+            "description": "目标职位"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At",
+            "description": "创建时间"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "created_at"
+        ],
+        "title": "GeneratedResumeItem",
+        "description": "生成的简历列表项"
+      },
+      "GeneratedResumesResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "description": "是否成功"
+          },
+          "resumes": {
+            "items": {
+              "$ref": "#/components/schemas/GeneratedResumeItem"
+            },
+            "type": "array",
+            "title": "Resumes",
+            "description": "简历列表",
+            "default": []
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message",
+            "description": "消息"
+          }
+        },
+        "type": "object",
+        "required": [
+          "success"
+        ],
+        "title": "GeneratedResumesResponse",
+        "description": "生成的简历列表响应"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "InterviewSession": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "title": "Session Id",
+            "description": "会话ID (thread_id)"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "会话标题"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At",
+            "description": "创建时间"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At",
+            "description": "更新时间"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/SessionMetadata"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/MessageItem"
+            },
+            "type": "array",
+            "title": "Messages",
+            "description": "消息列表"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_id",
+          "title",
+          "metadata"
+        ],
+        "title": "InterviewSession",
+        "description": "面试会话完整模型"
+      },
+      "InterviewStartRequest": {
+        "properties": {
+          "thread_id": {
+            "type": "string",
+            "title": "Thread Id",
+            "description": "会话线程ID"
+          },
+          "mode": {
+            "type": "string",
+            "const": "mock",
+            "title": "Mode",
+            "description": "面试模式"
+          },
+          "resume_context": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Context",
+            "description": "简历上下文（下一轮面试时可从数据库加载）"
+          },
+          "resume_filename": {
+            "type": "string",
+            "title": "Resume Filename",
+            "description": "简历文件名",
+            "default": ""
+          },
+          "job_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Description",
+            "description": "岗位描述（下一轮面试时可从数据库加载）"
+          },
+          "company_info": {
+            "type": "string",
+            "title": "Company Info",
+            "description": "公司背景信息",
+            "default": "未知"
+          },
+          "interviewer_personality": {
+            "type": "string",
+            "enum": [
+              "pressure",
+              "friendly",
+              "guidance"
+            ],
+            "title": "Interviewer Personality",
+            "description": "面试官性格",
+            "default": "friendly"
+          },
+          "max_questions": {
+            "type": "integer",
+            "title": "Max Questions",
+            "description": "最大问题数量",
+            "default": 5
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id",
+            "description": "用户标识"
+          },
+          "api_config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApiConfig"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "用户自定义 API 配置"
+          }
+        },
+        "type": "object",
+        "required": [
+          "thread_id",
+          "mode"
+        ],
+        "title": "InterviewStartRequest",
+        "description": "面试开始请求模型"
+      },
+      "MessageItem": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant",
+              "system"
+            ],
+            "title": "Role",
+            "description": "消息角色"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content",
+            "description": "消息内容"
+          },
+          "timestamp": {
+            "type": "string",
+            "title": "Timestamp",
+            "description": "消息时间戳"
+          },
+          "question_index": {
+            "type": "integer",
+            "title": "Question Index",
+            "description": "对应的问题序号",
+            "default": 0
+          },
+          "audio_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio Url",
+            "description": "音频URL或ID"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "content"
+        ],
+        "title": "MessageItem",
+        "description": "单条消息模型"
+      },
+      "ModelChannelConfig": {
+        "properties": {
+          "api_key": {
+            "type": "string",
+            "title": "Api Key",
+            "description": "API Key"
+          },
+          "base_url": {
+            "type": "string",
+            "title": "Base Url",
+            "description": "API Base URL"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model",
+            "description": "模型名称"
+          }
+        },
+        "type": "object",
+        "required": [
+          "api_key",
+          "base_url",
+          "model"
+        ],
+        "title": "ModelChannelConfig",
+        "description": "单个通道的模型配置"
+      },
+      "NextRoundRequest": {
+        "properties": {
+          "max_questions": {
+            "type": "integer",
+            "title": "Max Questions",
+            "default": 5
+          }
+        },
+        "type": "object",
+        "title": "NextRoundRequest",
+        "description": "下一轮面试请求"
+      },
+      "ProfileGenerateRequest": {
+        "properties": {
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id",
+            "description": "用户标识"
+          },
+          "api_config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApiConfig"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "用户自定义 API 配置"
+          }
+        },
+        "type": "object",
+        "title": "ProfileGenerateRequest",
+        "description": "画像生成请求"
+      },
+      "ResumeAnalyzeRequest": {
+        "properties": {
+          "resume_content": {
+            "type": "string",
+            "title": "Resume Content",
+            "description": "简历内容"
+          },
+          "job_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Description",
+            "description": "目标职位描述（可选）"
+          },
+          "session_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Session Ids",
+            "description": "关联的面试 session_id 列表，最多3个",
+            "default": []
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id",
+            "description": "用户标识"
+          },
+          "api_config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApiConfig"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "用户自定义 API 配置"
+          }
+        },
+        "type": "object",
+        "required": [
+          "resume_content"
+        ],
+        "title": "ResumeAnalyzeRequest",
+        "description": "简历竞争力分析请求"
+      },
+      "ResumeAnalyzeResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "description": "是否成功"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResumeAnalyzeResult"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "分析结果"
+          },
+          "result_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Id",
+            "description": "结果 ID（用于后续查询）"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message",
+            "description": "消息"
+          }
+        },
+        "type": "object",
+        "required": [
+          "success"
+        ],
+        "title": "ResumeAnalyzeResponse",
+        "description": "简历分析 API 响应"
+      },
+      "ResumeAnalyzeResult": {
+        "properties": {
+          "overall_score": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Overall Score",
+            "description": "综合评分 (0-100)"
+          },
+          "dimension_scores": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/DimensionScore"
+            },
+            "type": "object",
+            "title": "Dimension Scores",
+            "description": "各维度评分"
+          },
+          "strengths": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Strengths",
+            "description": "优势"
+          },
+          "weaknesses": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Weaknesses",
+            "description": "不足"
+          },
+          "priority_improvements": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Priority Improvements",
+            "description": "优先改进建议"
+          },
+          "interview_insights": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interview Insights",
+            "description": "基于面试的洞察"
+          }
+        },
+        "type": "object",
+        "required": [
+          "overall_score",
+          "dimension_scores",
+          "strengths",
+          "weaknesses",
+          "priority_improvements"
+        ],
+        "title": "ResumeAnalyzeResult",
+        "description": "简历竞争力分析结果"
+      },
+      "ResumeGenerateInitRequest": {
+        "properties": {
+          "optimization_result_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Optimization Result Id",
+            "description": "关联的优化结果 ID"
+          },
+          "resume_content": {
+            "type": "string",
+            "title": "Resume Content",
+            "description": "简历内容"
+          },
+          "job_description": {
+            "type": "string",
+            "title": "Job Description",
+            "description": "目标职位描述"
+          },
+          "optimization_result": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Optimization Result",
+            "description": "优化结果数据"
+          },
+          "template_style": {
+            "type": "string",
+            "title": "Template Style",
+            "description": "模板风格: professional/academic/creative",
+            "default": "professional"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id",
+            "description": "用户标识"
+          },
+          "api_config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApiConfig"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "API 配置"
+          }
+        },
+        "type": "object",
+        "required": [
+          "resume_content",
+          "job_description",
+          "optimization_result"
+        ],
+        "title": "ResumeGenerateInitRequest",
+        "description": "简历生成初始化请求"
+      },
+      "ResumeGenerateInitResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "description": "是否成功"
+          },
+          "session_id": {
+            "type": "string",
+            "title": "Session Id",
+            "description": "会话 ID"
+          },
+          "needs_input": {
+            "type": "boolean",
+            "title": "Needs Input",
+            "description": "是否需要用户输入"
+          },
+          "questions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Questions",
+            "description": "需要用户回答的问题",
+            "default": []
+          },
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result",
+            "description": "如果无需输入，直接返回结果"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message",
+            "description": "消息"
+          }
+        },
+        "type": "object",
+        "required": [
+          "success",
+          "session_id",
+          "needs_input"
+        ],
+        "title": "ResumeGenerateInitResponse",
+        "description": "简历生成初始化响应"
+      },
+      "ResumeGenerateSubmitRequest": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "title": "Session Id",
+            "description": "会话 ID"
+          },
+          "answers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Answers",
+            "description": "用户回答 {问题: 回答}"
+          },
+          "api_config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApiConfig"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "API 配置"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_id",
+          "answers"
+        ],
+        "title": "ResumeGenerateSubmitRequest",
+        "description": "简历生成提交回答请求"
+      },
+      "ResumeGenerateSubmitResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "description": "是否成功"
+          },
+          "resume_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Id",
+            "description": "生成的简历 ID"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title",
+            "description": "简历标题"
+          },
+          "content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content",
+            "description": "生成的简历内容 (Markdown)"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message",
+            "description": "消息"
+          }
+        },
+        "type": "object",
+        "required": [
+          "success"
+        ],
+        "title": "ResumeGenerateSubmitResponse",
+        "description": "简历生成提交响应"
+      },
+      "ResumeOptimizeRequest": {
+        "properties": {
+          "resume_content": {
+            "type": "string",
+            "title": "Resume Content",
+            "description": "简历内容"
+          },
+          "job_description": {
+            "type": "string",
+            "title": "Job Description",
+            "description": "目标职位描述"
+          },
+          "session_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Session Ids",
+            "description": "关联的面试 session_id 列表，最多3个",
+            "default": []
+          },
+          "include_overall_profile": {
+            "type": "boolean",
+            "title": "Include Overall Profile",
+            "description": "是否包含综合能力画像",
+            "default": false
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id",
+            "description": "用户标识"
+          },
+          "api_config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApiConfig"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "用户自定义 API 配置"
+          }
+        },
+        "type": "object",
+        "required": [
+          "resume_content",
+          "job_description"
+        ],
+        "title": "ResumeOptimizeRequest",
+        "description": "简历优化请求"
+      },
+      "ResumeOptimizeResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "description": "是否成功"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResumeOptimizeResult"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "优化结果"
+          },
+          "result_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Id",
+            "description": "结果 ID（用于后续查询）"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message",
+            "description": "消息"
+          }
+        },
+        "type": "object",
+        "required": [
+          "success"
+        ],
+        "title": "ResumeOptimizeResponse",
+        "description": "简历优化 API 响应"
+      },
+      "ResumeOptimizeResult": {
+        "properties": {
+          "match_score": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Match Score",
+            "description": "JD 匹配度 (0-100)"
+          },
+          "hr_pass_rate": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Hr Pass Rate",
+            "description": "HR 通过率预估 (0-100)"
+          },
+          "optimized_sections": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Optimized Sections",
+            "description": "各部分优化建议"
+          },
+          "key_improvements": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Key Improvements",
+            "description": "关键改进点"
+          },
+          "interview_insights": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interview Insights",
+            "description": "基于面试的洞察"
+          },
+          "keyword_analysis": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keyword Analysis",
+            "description": "关键词分析"
+          }
+        },
+        "type": "object",
+        "required": [
+          "match_score",
+          "hr_pass_rate",
+          "optimized_sections",
+          "key_improvements"
+        ],
+        "title": "ResumeOptimizeResult",
+        "description": "简历优化结果"
+      },
+      "RollbackRequest": {
+        "properties": {
+          "thread_id": {
+            "type": "string",
+            "title": "Thread Id",
+            "description": "会话线程ID"
+          },
+          "index": {
+            "type": "integer",
+            "title": "Index",
+            "description": "回退到的消息索引（0-based）"
+          }
+        },
+        "type": "object",
+        "required": [
+          "thread_id",
+          "index"
+        ],
+        "title": "RollbackRequest",
+        "description": "回退请求模型"
+      },
+      "SessionCreateRequest": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title",
+            "description": "会话标题（可选，自动生成）"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "mock",
+              "voice"
+            ],
+            "title": "Mode",
+            "description": "面试模式"
+          },
+          "resume_filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Filename",
+            "description": "简历文件名"
+          },
+          "job_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Description",
+            "description": "岗位描述"
+          },
+          "max_questions": {
+            "type": "integer",
+            "title": "Max Questions",
+            "description": "最大问题数量",
+            "default": 5
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id",
+            "description": "用户标识"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode"
+        ],
+        "title": "SessionCreateRequest",
+        "description": "创建会话请求"
+      },
+      "SessionDetailResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "description": "是否成功"
+          },
+          "session": {
+            "$ref": "#/components/schemas/InterviewSession",
+            "description": "会话详情"
+          }
+        },
+        "type": "object",
+        "required": [
+          "success",
+          "session"
+        ],
+        "title": "SessionDetailResponse",
+        "description": "会话详情响应"
+      },
+      "SessionListItem": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "title": "Session Id",
+            "description": "会话 ID"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "会话标题"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At",
+            "description": "创建时间"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At",
+            "description": "更新时间"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "mock",
+              "voice"
+            ],
+            "title": "Mode",
+            "description": "面试模式"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "completed",
+              "archived"
+            ],
+            "title": "Status",
+            "description": "会话状态"
+          },
+          "message_count": {
+            "type": "integer",
+            "title": "Message Count",
+            "description": "消息数量",
+            "default": 0
+          },
+          "question_count": {
+            "type": "integer",
+            "title": "Question Count",
+            "description": "已提问数量",
+            "default": 0
+          },
+          "pinned": {
+            "type": "boolean",
+            "title": "Pinned",
+            "description": "是否置顶",
+            "default": false
+          },
+          "round_index": {
+            "type": "integer",
+            "title": "Round Index",
+            "description": "轮次序号",
+            "default": 1
+          },
+          "round_type": {
+            "type": "string",
+            "title": "Round Type",
+            "description": "面试类型",
+            "default": "tech_initial"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_id",
+          "title",
+          "created_at",
+          "updated_at",
+          "mode",
+          "status"
+        ],
+        "title": "SessionListItem",
+        "description": "会话列表项（简化版）"
+      },
+      "SessionListResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "description": "是否成功"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/SessionListItem"
+            },
+            "type": "array",
+            "title": "Sessions",
+            "description": "会话列表"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "总数量"
+          }
+        },
+        "type": "object",
+        "required": [
+          "success",
+          "sessions",
+          "total"
+        ],
+        "title": "SessionListResponse",
+        "description": "会话列表响应"
+      },
+      "SessionMetadata": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "mock",
+              "voice"
+            ],
+            "title": "Mode",
+            "description": "面试模式"
+          },
+          "resume_filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Filename",
+            "description": "简历文件名"
+          },
+          "resume_content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Content",
+            "description": "简历全文内容"
+          },
+          "job_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Description",
+            "description": "岗位描述"
+          },
+          "company_info": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Info",
+            "description": "公司信息"
+          },
+          "interviewer_personality": {
+            "type": "string",
+            "title": "Interviewer Personality",
+            "description": "面试官性格",
+            "default": "friendly"
+          },
+          "question_count": {
+            "type": "integer",
+            "title": "Question Count",
+            "description": "已提问数量",
+            "default": 0
+          },
+          "max_questions": {
+            "type": "integer",
+            "title": "Max Questions",
+            "description": "最大问题数量",
+            "default": 5
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "completed",
+              "archived"
+            ],
+            "title": "Status",
+            "description": "会话状态",
+            "default": "active"
+          },
+          "pinned": {
+            "type": "boolean",
+            "title": "Pinned",
+            "description": "是否置顶",
+            "default": false
+          },
+          "series_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Series Id",
+            "description": "系列ID，串联所有轮次"
+          },
+          "round_index": {
+            "type": "integer",
+            "title": "Round Index",
+            "description": "轮次序号：1, 2, 3...",
+            "default": 1
+          },
+          "round_type": {
+            "type": "string",
+            "title": "Round Type",
+            "description": "面试类型",
+            "default": "tech_initial"
+          },
+          "parent_session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Session Id",
+            "description": "上一轮Session ID"
+          },
+          "interview_plan": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Interview Plan",
+            "description": "面试计划"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode"
+        ],
+        "title": "SessionMetadata",
+        "description": "会话元数据"
+      },
+      "SessionUpdateRequest": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title",
+            "description": "会话标题"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "completed",
+                  "archived"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status",
+            "description": "会话状态"
+          },
+          "metadata": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metadata",
+            "description": "元数据更新"
+          }
+        },
+        "type": "object",
+        "title": "SessionUpdateRequest",
+        "description": "更新会话请求"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "VoiceChatRequest": {
+        "properties": {
+          "audio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "system_prompt": {
+            "type": "string",
+            "title": "System Prompt"
+          },
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "api_config": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Api Config"
+          },
+          "history": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "History",
+            "default": []
+          },
+          "is_greeting": {
+            "type": "boolean",
+            "title": "Is Greeting",
+            "default": false
+          },
+          "audio_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "system_prompt",
+          "session_id",
+          "api_config"
+        ],
+        "title": "VoiceChatRequest",
+        "description": "语音对话请求"
+      },
+      "VoiceCloneRequest": {
+        "properties": {
+          "source_session_id": {
+            "type": "string",
+            "title": "Source Session Id"
+          },
+          "max_questions": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Questions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_session_id"
+        ],
+        "title": "VoiceCloneRequest",
+        "description": "克隆语音会话请求"
+      },
+      "VoiceStartRequest": {
+        "properties": {
+          "thread_id": {
+            "type": "string",
+            "title": "Thread Id",
+            "description": "会话ID"
+          },
+          "api_config": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Api Config",
+            "description": "API配置"
+          },
+          "resume_content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Content"
+          },
+          "resume_filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Filename"
+          },
+          "job_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Description"
+          },
+          "company_info": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Info"
+          },
+          "max_questions": {
+            "type": "integer",
+            "title": "Max Questions",
+            "default": 5
+          }
+        },
+        "type": "object",
+        "required": [
+          "thread_id",
+          "api_config"
+        ],
+        "title": "VoiceStartRequest",
+        "description": "语音面试开始请求"
+      },
+      "VoiceStartResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success"
+          },
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "system_prompt": {
+            "type": "string",
+            "title": "System Prompt"
+          },
+          "first_question": {
+            "type": "string",
+            "title": "First Question"
+          },
+          "audio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio"
+          },
+          "greeting_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Greeting Text"
+          },
+          "history": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "History",
+            "default": []
+          },
+          "round_index": {
+            "type": "integer",
+            "title": "Round Index",
+            "default": 1
+          },
+          "question_count": {
+            "type": "integer",
+            "title": "Question Count",
+            "default": 0
+          },
+          "max_questions": {
+            "type": "integer",
+            "title": "Max Questions",
+            "default": 5
+          }
+        },
+        "type": "object",
+        "required": [
+          "success",
+          "session_id",
+          "system_prompt",
+          "first_question"
+        ],
+        "title": "VoiceStartResponse",
+        "description": "语音面试开始响应"
+      },
+      "VoiceSummaryRequest": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "api_config": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Api Config"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_id",
+          "api_config"
+        ],
+        "title": "VoiceSummaryRequest"
+      }
+    }
+  }
+}
